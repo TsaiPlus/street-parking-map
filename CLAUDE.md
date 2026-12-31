@@ -14,7 +14,7 @@ Phone-first map of free and metered curbs in Downtown Brooklyn and Fort Greene. 
 ## How it works
 
 - `js/data.js`: `S` street lines, `RAW` free curbs, `METERS` meter curbs, `CLEANING_OFF` and `METERS_OFF` holidays. Line formats are in the comments above each block.
-- `js/app.js`: `clean()` finds the next street cleaning, `stay()` handles free curbs, `stayM()` handles meters, `draw()` updates the page, `labels()` places dates without overlap, `loc()` converts GPS to map feet, `alertsFor()` and `icsFor()` build the calendar reminder.
+- `js/app.js`: `clean()` finds the next street cleaning, `stay()` handles free curbs, `stayM()` handles meters, `draw()` updates the page, `labels()` places dates without overlap, `loc()` converts GPS to map feet, `alertsFor()` and `icsFor()` build the calendar reminder. `AREA` limits panning and zoom; `follow` keeps the GPS dot centered until the map is dragged.
 - Colors: red is no parking or under a day, yellow is a few days, green is 5.5 days or more, white is a meter good for under a day.
 
 ## Rules the code encodes

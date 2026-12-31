@@ -30,7 +30,9 @@ const stayM=(f,t)=>{const c=clean(f,t),M=f.m;if(c.on){const z=stayM(f,new Date(+
  if(c.s<until)until=c.s;return {pay,until,days:(until-t)/864e5,hrs,q}};
 const legal=(f,t)=>f.m?stayM(f,t):stay(f,t);
 const TODAY=new Date(),DAYS=[...Array(21)].map((_,i)=>new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate()+i));
-let me=null;
+let me=null,wid=null,follow=false;
+// the mapped area in feet. The map cannot be moved or zoomed out past it, and the camera view reaches further north
+const AREA={x0:-700,x1:4900,y0:-300,y1:3400,cams:4300},inside=p=>p.x>=AREA.x0&&p.x<=AREA.x1&&p.y>=AREA.y0&&p.y<=AREA.y1;
 let st={v:3,meters:false,tab:'park',day:0,min:490,need:0,sel:-1,step:'',car:null},V=null,frame='near';
 try{const c=JSON.parse(localStorage.getItem('parkcar'));if(c&&F.some(f=>f.key===c.key)&&isFinite(c.t))st.car=c}catch(e){}
 const nowIdx=()=>{const n=new Date();return DAYS.findIndex(d=>dk(d)===dk(n))};
@@ -99,17 +101,21 @@ const labels=()=>{gN.replaceChildren();const u=U(),w=m.clientWidth,H=m.clientHei
   const off=Math.max(20,5*u)/2+11*u,x=f.x+nx*off,y=Y(f.y)-ny*off;
   if(Math.abs(x-V.x)>V.w/2||Math.abs(y-V.y)>V.w*H/w/2)return;
   for(const s of L){const W=s.length*6.6;if(W>f.span/u*1.15&&f.id!==st.sel)continue;const q=sample(x,y,a,W);if(!free(q)&&f.id!==st.sel)continue;put.push(...q);const e=el('text',{x,y,class:'lb',transform:`rotate(${a*180/Math.PI} ${x} ${y})`},gN);e.style.fill=paint(f);e.textContent=s;break}})};
-const apply=()=>{const w=m.clientWidth||700,h=m.clientHeight||500,H=V.w*h/w,u=V.w/w;m.setAttribute('viewBox',`${V.x-V.w/2} ${V.y-H/2} ${V.w} ${H}`);m.style.setProperty('--u',u);m.classList.toggle('far',u>3.6);
+const MINW=500,top_=()=>st.tab==='cams'?AREA.cams:AREA.y1,maxW=()=>Math.max(AREA.x1-AREA.x0,(top_()-AREA.y0)*(m.clientWidth||700)/(m.clientHeight||500)),keep=(v,a,b)=>Math.max(a,Math.min(b,v));
+const apply=()=>{V.w=keep(V.w,MINW,maxW());V.x=keep(V.x,AREA.x0,AREA.x1);V.y=keep(V.y,Y(top_()),Y(AREA.y0));$('zi').disabled=V.w<=MINW;$('zo').disabled=V.w>=maxW();
+ const w=m.clientWidth||700,h=m.clientHeight||500,H=V.w*h/w,u=V.w/w;m.setAttribute('viewBox',`${V.x-V.w/2} ${V.y-H/2} ${V.w} ${H}`);m.style.setProperty('--u',u);m.classList.toggle('far',u>3.6);
  const L=[50,100,250,500,1000].find(l=>l/u>70)||1000,x=V.x+V.w/2-L-18*u,y=V.y+H/2-18*u;barL.setAttribute('d',`M${x} ${y-5*u}V${y+5*u}M${x} ${y}h${L}M${x+L} ${y-5*u}V${y+5*u}`);barL.setAttribute('stroke-width',2*u);barT.setAttribute('x',x+L/2);barT.setAttribute('y',y-14*u);barT.textContent=L+' ft';
  const f=carFace();star.classList.toggle('off',!f);if(f){const R=Math.max(38,11*u);let z='';for(let i=0;i<10;i++){const a=Math.PI*i/5-Math.PI/2,r=i%2?R*.45:R;z+=(i?'L':'M')+(f.x+r*Math.cos(a))+' '+(Y(f.y)+r*Math.sin(a))}star.setAttribute('d',z+'Z')}labels();pins()};
 const fit=(x0,x1,y0,y1)=>{const w=m.clientWidth||700,h=m.clientHeight||500;V={x:(x0+x1)/2,y:Y((y0+y1)/2),w:Math.max(x1-x0,(y1-y0)*w/h)};apply()};
 const VIEW={cams:()=>fit(-200,2600,150,4300),near:()=>fit(-520,2020,1560,3130),all:()=>fit(480,4760,440,3480)};
-const see=k=>{frame=k;VIEW[k]()};
-const zoom=(k,cx,cy)=>{frame=null;const w=Math.max(500,Math.min(9000,V.w*k));k=w/V.w;if(cx!=null){V.x=cx+(V.x-cx)*k;V.y=cy+(V.y-cy)*k}V.w=w;apply()};
+const see=k=>{leave();frame=k;VIEW[k]()};
+// looking somewhere else stops the map from jumping back to you
+const leave=()=>{if(follow&&me){follow=false;gpsBtn()}};
+const zoom=(k,cx,cy)=>{frame=null;if(follow&&me)cx=null;const w=keep(V.w*k,MINW,maxW());k=w/V.w;if(cx!=null){V.x=cx+(V.x-cx)*k;V.y=cy+(V.y-cy)*k}V.w=w;apply()};
 const world=e=>{const r=m.getBoundingClientRect(),u=V.w/r.width;return [V.x+(e.clientX-r.left-r.width/2)*u,V.y+(e.clientY-r.top-r.height/2)*u]};
-const P=new Map();let moved=0,pinch=0,down=null;
-m.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===1){moved=0;down=e.target}pinch=0});
-m.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);P.set(e.pointerId,[e.clientX,e.clientY]);if(moved<6)return;frame=null;if(!m.hasPointerCapture(e.pointerId))m.setPointerCapture(e.pointerId);const u=U();if(P.size===1){V.x-=dx*u;V.y-=dy*u;apply()}else{const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){const c=world({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2});zoom(pinch/d,c[0],c[1])}pinch=d}});
+const P=new Map();let moved=0,pinch=0,down=null,multi=false;
+m.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);multi=P.size>1;if(!multi){moved=0;down=e.target}pinch=0});
+m.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);P.set(e.pointerId,[e.clientX,e.clientY]);if(moved<6)return;frame=null;if(!m.hasPointerCapture(e.pointerId))m.setPointerCapture(e.pointerId);const u=U();if(P.size===1){if(multi&&follow&&me)return;leave();V.x-=dx*u;V.y-=dy*u;apply()}else{const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){const c=world({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2});zoom(pinch/d,c[0],c[1])}pinch=d}});
 const up=e=>{if(!P.delete(e.pointerId))return;if(e.type==='pointerup'&&moved<6&&down&&down.dataset.f!=null){st.sel=+down.dataset.f;draw()}pinch=0};
 m.addEventListener('pointerup',up);m.addEventListener('pointercancel',up);
 m.addEventListener('wheel',e=>{e.preventDefault();const c=world(e);zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004),c[0],c[1])},{passive:false});
@@ -145,11 +151,19 @@ const go=(d,min)=>{st.day=d;st.min=min;st.step='';draw()};
 $('day').onchange=e=>go(+e.target.value,st.min);$('t').oninput=e=>go(st.day,+e.target.value);
 $('now').onclick=()=>{const n=new Date(),i=nowIdx();if(i<0){$('say').textContent='Pick a day from the list';return}go(i,Math.floor((n.getHours()*60+n.getMinutes())/5)*5)};
 $('min').onclick=e=>{const b=e.target.closest('button');if(b){st.need=+b.dataset.n;draw()}};
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=F[st.sel=+b.dataset.f];frame=null;V.x=f.x;V.y=Y(f.y);V.w=Math.min(V.w,(m.clientWidth||700)*2.6);draw();if(innerWidth<960)m.scrollIntoView({block:'start'})};
-$('tp').onclick=()=>{st.tab='park';st.sel=-1;draw()};$('tk').onclick=()=>{st.tab='cams';st.sel=-1;draw();see('cams');camTick()};
-$('v1').onclick=()=>{const c=carFace();if(c){frame=null;V.x=c.x;V.y=Y(c.y);V.w=(m.clientWidth||700)*2.6;st.sel=c.id;draw()}};$('v3').onclick=()=>{st.meters=!st.meters;draw();if(st.meters&&!me)see('near')};
-let wid=null,follow=false;const gps=$('gps');
-if(navigator.geolocation){gps.hidden=false;gps.onclick=()=>{if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null;me=null;follow=false;press(gps,false);draw();return}follow=true;press(gps,true);if(nowIdx()>=0){const n=nowD();st.day=nowIdx();st.min=Math.floor((n.getHours()*60+n.getMinutes())/5)*5;st.step=''}gps.textContent='Finding you…';wid=navigator.geolocation.watchPosition(p=>{const [x,y]=loc(p.coords.latitude,p.coords.longitude),was=me;me={x,y,acc:p.coords.accuracy};gps.textContent='Follow me';if(follow){frame=null;V.x=x;V.y=Y(y);if(!was)V.w=Math.min(V.w,(m.clientWidth||700)*2.6)}draw();if(x<-700||x>4900||y<-300||y>3400)$('say').textContent='You are outside the mapped area'},e=>{gps.textContent='Follow me';press(gps,false);if(wid!=null)navigator.geolocation.clearWatch(wid);wid=null;$('say').textContent=e.code===1?'Location is blocked. Allow it for this site in your browser settings.':'Could not get your location. Try again outside.'},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};m.addEventListener('pointermove',()=>{if(moved>6)follow=false})}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=F[st.sel=+b.dataset.f];leave();frame=null;V.x=f.x;V.y=Y(f.y);V.w=Math.min(V.w,(m.clientWidth||700)*2.6);draw();if(innerWidth<960)m.scrollIntoView({block:'start'})};
+$('tp').onclick=()=>{const back=st.tab==='cams'&&me&&inside(me);st.tab='park';st.sel=-1;if(back){follow=true;center(true);gpsBtn()}draw()};$('tk').onclick=()=>{st.tab='cams';st.sel=-1;draw();see('cams');camTick()};
+$('v1').onclick=()=>{const c=carFace();if(c){leave();frame=null;V.x=c.x;V.y=Y(c.y);V.w=(m.clientWidth||700)*2.6;st.sel=c.id;draw()}};$('v3').onclick=()=>{st.meters=!st.meters;draw();if(st.meters&&!me)see('near')};
+// Follow me: tap to start, drag the map to look around, tap Center me to come back, tap again to stop
+const gps=$('gps'),gpsBtn=()=>{gps.textContent=wid==null?'Follow me':!me?'Finding you…':follow||!inside(me)?'Following':'Center me';press(gps,wid!=null&&(follow||!me||!inside(me)))};
+const center=near=>{if(!me||!inside(me))return;frame=null;V.x=me.x;V.y=Y(me.y);if(near)V.w=Math.min(V.w,(m.clientWidth||700)*2.6)};
+const gpsOff=()=>{navigator.geolocation.clearWatch(wid);wid=null;me=null;follow=false;gpsBtn();draw()};
+if(navigator.geolocation){gps.hidden=false;gps.onclick=()=>{
+ if(wid!=null){if(follow||!me||!inside(me)){gpsOff();return}follow=true;center(true);gpsBtn();draw();m.scrollIntoView({block:'nearest'});return}
+ follow=true;if(nowIdx()>=0){const n=nowD();st.day=nowIdx();st.min=Math.floor((n.getHours()*60+n.getMinutes())/5)*5;st.step=''}m.scrollIntoView({block:'nearest'});
+ wid=navigator.geolocation.watchPosition(p=>{const [x,y]=loc(p.coords.latitude,p.coords.longitude),was=me&&inside(me);me={x,y,acc:p.coords.accuracy};if(follow)center(!was);gpsBtn();draw();if(!inside(me))$('say').textContent='You are outside the mapped area'},
+  // a brief signal loss keeps the last position. Stop only if blocked or never found
+  e=>{if(e.code!==1&&me)return;gpsOff();$('say').textContent=e.code===1?'Location is blocked. Allow it for this site in your browser settings.':'Could not get your location. Try again outside.'},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});gpsBtn()}}
 $('zi').onclick=()=>zoom(.7);$('zo').onclick=()=>zoom(1.4);
 const start=()=>{V={x:0,y:0,w:3000};const n=new Date();st.min=Math.floor((n.getHours()*60+n.getMinutes())/5)*5;draw();see('near');
  const ro=new ResizeObserver(()=>frame?VIEW[frame]():apply());ro.observe(m)};
