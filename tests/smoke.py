@@ -38,6 +38,37 @@ try:
         assert tap(g, 'Willoughby St, north side', False) == 'No parking until 10 am'
         g.click('#gps'); g.wait_for_timeout(400)
         assert 'closest to you' in g.inner_text('#lh')
+        def view(): return [float(v) for v in g.get_attribute('#m', 'viewBox').split()]
+        def off():  # how far the blue dot is from the middle of the map, in feet
+            x, y, w, h = view(); d = g.locator('#m circle[fill="#3b8cff"]')
+            return max(abs(float(d.get_attribute('cx')) - x - w / 2), abs(float(d.get_attribute('cy')) - y - h / 2))
+        def move(lat, lon): c.set_geolocation({'latitude': lat, 'longitude': lon, 'accuracy': 12}); g.wait_for_timeout(400)
+        label = lambda: g.inner_text('#gps')
+        assert off() < 1 and label() == 'Following'
+        move(40.6900, -73.9800); assert off() < 1  # stays centered while moving
+        g.click('#zi'); assert off() < 1
+        box = g.locator('#m').bounding_box(); cx, cy = box['x'] + 195, box['y'] + 250
+        cdp = c.new_cdp_session(g)
+        def touch(kind, *p): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(p)]})
+        before = view()[2]; touch('touchStart', (cx - 90, cy)); touch('touchStart', (cx - 90, cy), (cx, cy))
+        for i in range(1, 6): touch('touchMove', (cx - 90 - i * 8, cy), (cx, cy))
+        touch('touchEnd'); g.wait_for_timeout(100)
+        assert view()[2] < before and off() < 1 and label() == 'Following'  # off-center pinch keeps you centered
+        g.mouse.move(cx, cy); g.mouse.down(); g.mouse.move(cx + 80, cy + 60, steps=4); g.mouse.up()
+        assert off() > 50 and label() == 'Center me'
+        x = view(); move(40.6903, -73.9803); assert view() == x  # does not jump back while looking around
+        g.click('#gps'); assert off() < 1 and label() == 'Following'
+        move(40.7500, -73.9900); assert 'outside the mapped area' in g.inner_text('#say')
+        move(40.6905, -73.98435); assert off() < 1
+        for _ in range(12):
+            if g.is_enabled('#zo'): g.click('#zo')
+        assert g.is_disabled('#zo') and view()[2] <= 5600 and off() < 1  # zoom stops at the mapped area
+        for _ in range(12):
+            if g.is_enabled('#zi'): g.click('#zi')
+        assert g.is_disabled('#zi') and view()[2] == 500 and off() < 1
+        for _ in range(12): g.mouse.move(cx - 150, cy); g.mouse.down(); g.mouse.move(cx + 150, cy, steps=3); g.mouse.up()
+        x = view(); assert x[0] + x[2] / 2 >= -700  # cannot drag off the map
+        g.click('#tk'); g.click('#tp'); assert off() < 1 and label() == 'Following'
         if len(sys.argv) > 2: g.screenshot(path=sys.argv[2])
         tap(g, 'Duffield St, west side', True); g.click('#here')
         assert g.inner_text('#head') == 'Move your car by Thu Dec 31, 11 am'
