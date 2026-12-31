@@ -1,6 +1,6 @@
 # Roadmap
 
-1. **Move-your-car reminders.** A static page cannot send alerts while closed. Simplest option: a button that makes a calendar file (.ics) with alarms the night before and 30 minutes before. Push notifications would need a small server.
+1. **Move-your-car reminders.** Built: Add reminder makes a calendar file (.ics) in the browser. Still to do: check it on a real iPhone, including that both alerts arrive. Push notifications would need a small server.
 2. **Automatic data refresh.** Write a script that pulls signs, meters and rates from the datasets in `docs/DATA.md`, rebuilds `js/data.js`, and flags curbs whose rules changed. Run it weekly with GitHub Actions and open a pull request rather than pushing straight to `main`.
 3. **Personal sign corrections.** Let a visitor override a curb's hours when the street sign differs. Save it in their browser only.
 4. **Snow and emergency suspensions.** Find an official live source before building. Until then the page points to 311.

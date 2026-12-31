@@ -4,6 +4,7 @@ A phone-friendly map of free and metered curbs in Downtown Brooklyn and Fort Gre
 
 - **Park:** free curbs colored by how long you can stay, with the date written on the curb
 - **Meters:** hours, time limits, rates and ParkNYC zone numbers
+- **Add reminder:** after you save your spot, a calendar event with alerts before you have to move
 - **Follow me:** your position as a moving dot, with the closest curbs listed
 - **Cameras:** NYC DOT traffic cameras, refreshed every 5 seconds
 
@@ -13,7 +14,7 @@ The map shows where parking is legal, not which spaces are empty. The sign on th
 
 ## Privacy
 
-There are no accounts and no analytics. Your location and saved parking spot stay in your browser. The page loads a font from Google and images from the NYC DOT camera site, so those services see a normal web request.
+There are no accounts and no analytics. Your location and saved parking spot stay in your browser. Add reminder makes a calendar file on your device; once you add it, your calendar app may sync it. The page loads a font from Google and images from the NYC DOT camera site, so those services see a normal web request.
 
 ## Files
 

@@ -14,7 +14,7 @@ Phone-first map of free and metered curbs in Downtown Brooklyn and Fort Greene. 
 ## How it works
 
 - `js/data.js`: `S` street lines, `RAW` free curbs, `METERS` meter curbs, `CLEANING_OFF` and `METERS_OFF` holidays. Line formats are in the comments above each block.
-- `js/app.js`: `clean()` finds the next street cleaning, `stay()` handles free curbs, `stayM()` handles meters, `draw()` updates the page, `labels()` places dates without overlap, `loc()` converts GPS to map feet.
+- `js/app.js`: `clean()` finds the next street cleaning, `stay()` handles free curbs, `stayM()` handles meters, `draw()` updates the page, `labels()` places dates without overlap, `loc()` converts GPS to map feet, `alertsFor()` and `icsFor()` build the calendar reminder.
 - Colors: red is no parking or under a day, yellow is a few days, green is 5.5 days or more, white is a meter good for under a day.
 
 ## Rules the code encodes
@@ -22,6 +22,7 @@ Phone-first map of free and metered curbs in Downtown Brooklyn and Fort Greene. 
 - Cleaning bans last the full posted time, even after the sweeper passes.
 - Cleaning is off on the city's listed holidays. Meters are off on Sundays and major legal holidays only.
 - A meter's hour limit applies while meters run. If the limit reaches closing time, the car can stay until meters restart or cleaning begins.
+- Reminders: free curbs alert at 8 pm the night before and 30 minutes before, meters 15 minutes before. Alerts already in the past are left out.
 
 ## Pitfalls already hit
 

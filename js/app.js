@@ -45,6 +45,24 @@ const steps=()=>{
  if(f.m)return [go];const e=at(u,f.e),n=clean(f,e).s;
  return [go,{id:'h',h:tm(e),b:'Your curb reopens',o:'',day:i,min:m(e),view:'near',sel:f.id,t:'',x:'If you come back to the same curb, it is good until '+dt(n)+', '+tm(n)+'.'}]};
 
+// ---- reminder ----
+// alerts that are still ahead: free curbs 8 pm the night before and 30 minutes before, meters 15 minutes before
+const alertsFor=(f,by,now)=>(f.m?[new Date(by-9e5)]:[at(new Date(by.getFullYear(),by.getMonth(),by.getDate()-1),20),new Date(by-18e5)]).filter(a=>a>now);
+// a calendar file for the saved spot. Times are UTC, so the event is right in any time zone
+const icsFor=(f,by,alerts,parked)=>{const z=d=>d.toISOString().replace(/[-:]|\.\d+/g,''),q=s=>s.replace(/[\\,;]/g,'\\$&'),name=q('Move car: '+nice(f.st)+', '+SIDE[f.sd][0]+' side');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Street parking map//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+parked+'@street-parking-map','DTSTAMP:'+z(new Date(parked)),'DTSTART:'+z(by),'DTEND:'+z(new Date(+by+9e5)),'SUMMARY:'+name,
+  'DESCRIPTION:'+q('Move by '+dt(by)+', '+tm(by)+'. Between '+nice(f.a)+' and '+nice(f.b)+'. The sign on the street always wins.'),'TRANSP:TRANSPARENT',
+  ...alerts.flatMap(a=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+name,'TRIGGER:-PT'+Math.round((by-a)/6e4)+'M','END:VALARM']),
+  'END:VEVENT','END:VCALENDAR',''].map(l=>l.replace(/.{73}(?=.)/g,'$&\r\n ')).join('\r\n')};
+// reuse the link until the file changes, so a redraw cannot break a download in progress
+let icsText='',icsUrl='';
+const reminder=()=>{const f=carFace(),by=new Date(Math.floor(carBy()/6e4)*6e4),alerts=alertsFor(f,by,nowD());if(alerts.length){const s=icsFor(f,by,alerts,st.car.t);if(s!==icsText){if(icsUrl)URL.revokeObjectURL(icsUrl);icsText=s;icsUrl=URL.createObjectURL(new Blob([s],{type:'text/calendar;charset=utf-8'}))}}return {by,alerts,paid:!!legal(f,new Date(st.car.t)).pay}};
+// iPhone browsers other than Safari may not open calendar files
+const notSafari=/iPhone|iPad|iPod/.test(navigator.userAgent)&&(/CriOS|FxiOS|EdgiOS|GSA/.test(navigator.userAgent)||!/Safari/.test(navigator.userAgent));
+const reminderHtml=f=>{if(!st.car||st.car.key!==f.key||carBy()<=nowD())return '';const r=reminder();
+ if(!r.alerts.length)return `<p id="remnote">Move by ${tm(r.by)}. That is too soon for a reminder.</p>`;
+ return `<a class="btn" id="rem" href="${icsUrl}" download="move-car.ics">Add reminder</a><p id="remnote">Alerts you ${r.alerts.map(a=>dt(a)+', '+tm(a)).join(' and ')}. Open the file, then add it to your calendar.${r.paid?' Assumes you paid for the longest stay allowed.':''}${notSafari?' If nothing opens, use Safari.':''}</p>`};
+
 // ---- map ----
 const m=$('m'),el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||m).append(e);return e};
 const line=P=>P.map((p,i)=>(i?'L':'M')+p[0].toFixed(0)+' '+Y(p[1]).toFixed(0)).join('');
@@ -111,8 +129,9 @@ const draw=()=>{const t=T(),n=NEED[st.need],cam=st.tab==='cams',X=steps(),s=X.fi
  $('day').value=st.day;$('t').value=st.min;$('t').setAttribute('aria-valuetext',tm(t));$('say').textContent='Map shows '+dt(t)+', '+tm(t);
  const i=$('info'),f=F[st.sel];
  if(cam)i.hidden=true;else if(f){const z=f.z,M=f.m,rate=M&&M.rate,cost=M?(rate[0]*Math.min(1,z.hrs||0)+rate[1]*Math.max(0,(z.hrs||0)-1)):0;i.hidden=false;i.style.setProperty('--c',paint(f));
-  i.innerHTML=`<h2>${nice(f.st)}, ${SIDE[f.sd][0]} side</h2><p>${nice(f.a)} to ${nice(f.b)}</p>`+(`<strong>${z.no?'No parking until '+tm(z.open):M&&z.pay?'Pay, good until '+(z.days<1?tm(z.until):dt(z.until)+', '+tm(z.until)):(M?'Free until ':'Good until ')+dt(z.until)+', '+tm(z.until)}</strong><p>${M&&z.pay?'Paying from '+tm(t)+' for '+(+z.hrs.toFixed(1))+(z.hrs===1?' hour':' hours')+' is about $'+cost.toFixed(2)+'.'+(z.days>.3?' After '+tm(z.q)+' you do not pay.':''):z.no?'Then good until '+dt(z.until)+', '+tm(z.until)+'.':span(z.days)+' if you park at '+tm(t)+'.'}</p><dl>${M?`<dt>Meter</dt><dd>${M.lim}-hour limit, Monday to Saturday, ${hrs(M.ms)} to ${hrs(M.me)}</dd><dt>Rate</dt><dd>${rate[2]}</dd><dt>ParkNYC</dt><dd>Zone ${M.zone}</dd>`:''}<dt>${M?'Cleaning':'Sign'}</dt><dd>No parking ${f.days.length===6?'Monday to Saturday':f.days.map(d=>WD[d]).join(M?', ':' and ')}, ${f.s?hrs(f.s):'midnight'} to ${hrs(f.e)}</dd><dt>Size</dt><dd>About ${f.spots} spaces, taken or not</dd></dl><div class="row"><button id="here">I parked here</button><a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${(40.69203+(f.y-2403)/364300).toFixed(5)},${(-73.98179+(f.x-799)/277300).toFixed(5)}" target="_blank" rel="noopener">Directions</a></div>`)+(s&&s.sel===f.id?`<p>${s.x}</p>`:'');
-  const h=$('here');if(h)h.onclick=()=>{const n=nowIdx()>=0?nowD():T();st.car={key:f.key,t:+n};st.meters=false;st.need=0;if(nowIdx()>=0){st.day=nowIdx();st.min=Math.floor((n.getHours()*60+n.getMinutes())/5)*5}try{localStorage.setItem('parkcar',JSON.stringify(st.car))}catch(e){}st.step='';draw()}}
+  i.innerHTML=`<h2>${nice(f.st)}, ${SIDE[f.sd][0]} side</h2><p>${nice(f.a)} to ${nice(f.b)}</p>`+(`<strong>${z.no?'No parking until '+tm(z.open):M&&z.pay?'Pay, good until '+(z.days<1?tm(z.until):dt(z.until)+', '+tm(z.until)):(M?'Free until ':'Good until ')+dt(z.until)+', '+tm(z.until)}</strong><p>${M&&z.pay?'Paying from '+tm(t)+' for '+(+z.hrs.toFixed(1))+(z.hrs===1?' hour':' hours')+' is about $'+cost.toFixed(2)+'.'+(z.days>.3?' After '+tm(z.q)+' you do not pay.':''):z.no?'Then good until '+dt(z.until)+', '+tm(z.until)+'.':span(z.days)+' if you park at '+tm(t)+'.'}</p><dl>${M?`<dt>Meter</dt><dd>${M.lim}-hour limit, Monday to Saturday, ${hrs(M.ms)} to ${hrs(M.me)}</dd><dt>Rate</dt><dd>${rate[2]}</dd><dt>ParkNYC</dt><dd>Zone ${M.zone}</dd>`:''}<dt>${M?'Cleaning':'Sign'}</dt><dd>No parking ${f.days.length===6?'Monday to Saturday':f.days.map(d=>WD[d]).join(M?', ':' and ')}, ${f.s?hrs(f.s):'midnight'} to ${hrs(f.e)}</dd><dt>Size</dt><dd>About ${f.spots} spaces, taken or not</dd></dl><div class="row"><button id="here">I parked here</button><a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${(40.69203+(f.y-2403)/364300).toFixed(5)},${(-73.98179+(f.x-799)/277300).toFixed(5)}" target="_blank" rel="noopener">Directions</a></div>${reminderHtml(f)}`)+(s&&s.sel===f.id?`<p>${s.x}</p>`:'');
+  const h=$('here');if(h)h.onclick=()=>{const n=nowIdx()>=0?nowD():T();st.car={key:f.key,t:+n};st.meters=false;st.need=0;if(nowIdx()>=0){st.day=nowIdx();st.min=Math.floor((n.getHours()*60+n.getMinutes())/5)*5}try{localStorage.setItem('parkcar',JSON.stringify(st.car))}catch(e){}st.step='';draw()};
+  const rm=$('rem');if(rm)rm.onclick=e=>{if(carBy()<=nowD()||!reminder().alerts.length){e.preventDefault();draw()}else rm.href=icsUrl}}
  else if(s){i.hidden=false;i.style.setProperty('--c','var(--go)');i.innerHTML=`<h2>${s.t}</h2><p>${s.x}</p>`}
  else i.hidden=true;
  if(!cam){$('needbox').hidden=mm;$('lh').textContent=(mm?'Meters':'Curbs')+(me?' closest to you':' near the middle of the map');const O=me||{x:V.x,y:Y(V.y)},far_=f=>Math.hypot(f.x-O.x,f.y-O.y)/5280;
