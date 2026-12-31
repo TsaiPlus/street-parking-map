@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Street parking map</title>
+<meta name="description" content="Free and metered curbs in Downtown Brooklyn and Fort Greene, with how long you can stay.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header><div><h1 id="head">Where can I park?</h1><p id="car"></p></div>
+<div class="tabs"><button id="tp">Park</button><button id="tk">Cameras</button></div></header>
+<main>
+<div id="top"><ol id="plan"></ol><p class="est" id="est"></p></div>
+<section class="map" aria-label="Map">
+  <svg id="m" role="group" aria-label="Street map of free curbs with the date you would have to move"></svg>
+  <div class="views row"><button id="v1">My car</button><button id="v3">Meters</button><button id="gps" hidden>Follow me</button></div>
+  <div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div>
+  <div class="key" id="key"></div>
+  <section class="when" id="when" aria-label="Pick another time">
+    <div class="row"><h2 id="say" aria-live="polite" style="flex:1 1 220px"></h2><select id="day" aria-label="Day"></select><button id="now">Now</button></div>
+    <input id="t" type="range" min="0" max="1435" step="5" value="490" aria-label="Time of day">
+    <div class="hrs"><span>midnight</span><span>6 am</span><span>noon</span><span>6 pm</span><span>midnight</span></div>
+  </section>
+</section>
+<aside class="side">
+  <div id="info" aria-live="polite"></div>
+  <div id="park" style="display:grid;gap:20px">
+    <section><h2 id="lh"></h2><ul id="list"></ul></section>
+    <fieldset id="needbox"><legend>I need at least</legend><div class="row" id="min"></div></fieldset>
+  </div>
+  <div id="cams"><h2>City traffic cameras</h2><p style="color:var(--dim)">Still images that refresh every few seconds. They watch the big intersections, so use them to judge traffic, not to find a space.</p><ul id="camlist"></ul></div>
+</aside>
+<section class="notes">
+  <p><b>Follow the sign on the street.</b> Cleaning times come from city records and can be out of date. Hydrants, driveways, loading zones and temporary signs are not drawn.</p>
+  <p><b>Legal does not mean empty.</b> The map cannot see parked cars. Cleaning holidays are included through 2027. Snow days are not, so check 311.</p>
+  <p><b>Meters.</b> Hours, rates and zone numbers come from NYC DOT. Match the zone number to the sign before you pay.</p>
+  <p><b>Your location and saved spot stay on this device.</b> The map has no accounts and sends neither one to a server of its own. Tapping Directions opens Google Maps.</p>
+  <p>Signs, streets and meters: NYC Open Data. Cameras: NYC DOT. Not affiliated with the City of New York.</p>
+</section>
+</main>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
