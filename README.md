@@ -7,6 +7,8 @@ A phone-friendly map of free and metered curbs in Downtown Brooklyn and Fort Gre
 - **Follow me:** your position as a moving dot, with the closest curbs listed
 - **Cameras:** NYC DOT traffic cameras, refreshed every 5 seconds
 
+Live: https://tsaiplus.github.io/street-parking-map/
+
 The map shows where parking is legal, not which spaces are empty. The sign on the street always wins.
 
 ## Privacy
@@ -22,6 +24,8 @@ There are no accounts and no analytics. Your location and saved parking spot sta
 | `js/data.js` | Streets, cleaning rules, meters, 2027 holidays |
 | `js/app.js` | Parking rules, map, GPS and cameras |
 | `docs/DATA.md` | Where the data comes from and how to refresh it |
+| `docs/ROADMAP.md` | What to build next |
+| `CLAUDE.md` | Working notes for Claude Code |
 | `tests/smoke.py` | Opens the page in a browser and checks the main paths |
 
 ## Run it
